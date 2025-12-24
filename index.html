@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDM Magic Maker ✨ | 郵件美化小幫手</title>
+    
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts (Rounded for UI, Serif/Sans for EDM) -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Merriweather:wght@400;700&family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- DOMPurify for Sanitization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* UI Customization for "Cute & Cheerful" look */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #FFF5F7; /* Pastel Pink Background */
+            color: #4A5568;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FBCFE8; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #F472B6; 
+        }
+
+        /* Visual Editor Styles */
+        .visual-editor {
+            outline: none;
+            min-height: 300px;
+            background: white;
+            /* Sync editor styles with output for WYSIWYG accuracy */
+            font-size: 16pt;
+            line-height: 30px;
+            text-align: justify;
+            color: #3f3f46;
+        }
+        .visual-editor:focus {
+            background-color: #FAFAFA;
+        }
+        /* Ensure images in editor act like blocks */
+        .visual-editor img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+        /* Simulate headers in editor */
+        .visual-editor h1, .visual-editor h2, .visual-editor h3 {
+            font-weight: bold;
+        }
+
+        /* Transition for toast */
+        .toast-enter-active, .toast-leave-active {
+            transition: all 0.3s ease;
+        }
+        .toast-enter-from, .toast-leave-to {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        /* Color Swatch Checkboard pattern for transparency/white visualization */
+        .color-swatch-bg {
+            background-image: linear-gradient(45deg, #ccc 25%, transparent 25%), 
+                              linear-gradient(-45deg, #ccc 25%, transparent 25%), 
+                              linear-gradient(45deg, transparent 75%, #ccc 75%), 
+                              linear-gradient(-45deg, transparent 75%, #ccc 75%);
+            background-size: 10px 10px;
+            background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+        }
+
+        /* Custom Dropdown Animation */
+        .dropdown-enter-active, .dropdown-leave-active {
+            transition: all 0.2s ease-out;
+            max-height: 300px;
+            opacity: 1;
+        }
+        .dropdown-enter-from, .dropdown-leave-to {
+            max-height: 0;
+            opacity: 0;
+            transform: scaleY(0.95);
+        }
+    </style>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        grapefruit: '#ED5565',
+                        bittersweet: '#FC6E51',
+                        sunflower: '#FFCE54',
+                        grass: '#A0D468',
+                        mint: '#48CFAD',
+                        aqua: '#4FC1E9',
+                        bluejeans: '#5D9CEC',
+                        lavender: '#AC92EC',
+                        pinkrose: '#EC87C0',
+                        lightgray: '#F5F7FA',
+                        mediumgray: '#CCD1D9',
+                        darkgray: '#656D78',
+                        pastel: {
+                            bg: '#FFF5F7',
+                            card: '#FFFFFF',
+                            border: '#FFE4E6'
+                        }
+                    },
+                    borderRadius: {
+                        'xl': '1rem',
+                        '2xl': '1.5rem',
+                        '3xl': '2rem',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+
+<div id="app" class="h-screen flex flex-col overflow-hidden">
+    
+    <!-- Top Header -->
+    <header class="bg-white border-b border-pastel-border px-6 py-3 flex justify-between items-center shadow-sm z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-pinkrose to-grapefruit rounded-full flex items-center justify-center text-white text-xl shadow-md">
+                <i class="ph-fill ph-magic-wand"></i>
+            </div>
+            <h1 class="text-2xl font-extrabold text-gray-700 tracking-tight">EDM <span class="text-pinkrose">Magic</span> Maker</h1>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <button @click="copyOutput" 
+                class="flex items-center gap-2 bg-gradient-to-r from-mint to-grass text-white px-6 py-2.5 rounded-full font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95">
+                <i class="ph-bold ph-copy"></i>
+                複製最終 HTML
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- Left: Settings Sidebar -->
+        <aside class="w-96 bg-white border-r border-pastel-border flex flex-col overflow-hidden"> 
+            <div class="p-6 space-y-8 overflow-y-auto custom-scrollbar flex-1">
+                
+                <!-- Settings Group 1: Style -->
+                <div>
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="ph-bold ph-paint-brush"></i> 風格與顏色設定
+                    </h3>
+                    
+                    <div class="space-y-6">
+                        <!-- Font Family -->
+                        <div>
+                            <label class="text-sm font-semibold text-gray-600 mb-1 block">字體選擇</label>
+                            <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-xl">
+                                <button @click="settings.fontType = 'sans'" :class="{'bg-white text-bluejeans shadow-sm': settings.fontType === 'sans', 'text-gray-500': settings.fontType !== 'sans'}" class="py-2 rounded-lg text-sm font-bold transition-all">
+                                    無襯線體
+                                </button>
+                                <button @click="settings.fontType = 'serif'" :class="{'bg-white text-bluejeans shadow-sm': settings.fontType === 'serif', 'text-gray-500': settings.fontType !== 'serif'}" class="py-2 rounded-lg text-sm font-serif font-bold transition-all">
+                                    襯線體
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Default Link Color -->
+                        <div>
+                            <label class="text-sm font-semibold text-gray-600 mb-2 block flex justify-between">
+                                預設連結顏色
+                                <span class="text-xs font-normal text-gray-400">(針對無指定顏色的連結)</span>
+                            </label>
+                            <!-- Custom Select for Link Color -->
+                            <div class="relative">
+                                <button @click="activeDropdown = (activeDropdown === 'linkBase' ? null : 'linkBase')" 
+                                        class="w-full flex items-center justify-between px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-pinkrose transition-colors">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-5 h-5 rounded-full border border-gray-200 shadow-sm" :style="{backgroundColor: settings.linkBaseColor}"></div>
+                                        <span class="font-medium text-gray-700">{{ getColorName(settings.linkBaseColor) }}</span>
+                                    </div>
+                                    <i class="ph-bold ph-caret-down text-gray-400 transition-transform" :class="{'rotate-180': activeDropdown === 'linkBase'}"></i>
+                                </button>
+
+                                <transition name="dropdown">
+                                    <div v-if="activeDropdown === 'linkBase'" class="absolute left-0 top-full mt-1 w-full bg-white border border-gray-100 rounded-xl shadow-xl z-50 overflow-hidden max-h-60 overflow-y-auto custom-scrollbar">
+                                        <div v-for="color in paletteColors" :key="color.hex" 
+                                             @click="settings.linkBaseColor = color.hex; activeDropdown = null"
+                                             class="flex items-center gap-3 px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-0">
+                                            <div class="w-6 h-6 rounded-full border border-gray-200 shadow-sm" :style="{backgroundColor: color.hex}"></div>
+                                            <div class="flex flex-col">
+                                                <span class="text-sm font-bold text-gray-700">{{ color.name }}</span>
+                                                <span class="text-xs text-gray-400 font-mono">{{ color.hex }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </transition>
+                            </div>
+                        </div>
+
+                        <!-- Color Mapping Section -->
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <label class="text-sm font-bold text-gray-700 mb-3 block flex items-center gap-2">
+                                <i class="ph-bold ph-swatches text-pinkrose"></i>
+                                顏色對應調整
+                            </label>
+                            <p class="text-xs text-gray-400 mb-3 leading-relaxed">
+                                自動偵測文字顏色與背景色 (Background)。<br>點選箭頭右側可更換為品牌色。
+                            </p>
+
+                            <div v-if="detectedColors.length === 0" class="text-center py-4 text-gray-400 text-xs italic">
+                                未偵測到特殊顏色
+                            </div>
+
+                            <div v-else class="space-y-3 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
+                                <div v-for="color in detectedColors" :key="color" class="bg-white p-2 rounded-lg border border-gray-100 shadow-sm transition-shadow hover:shadow-md">
+                                    <div class="flex items-center gap-2">
+                                        <!-- Source Color -->
+                                        <div class="shrink-0 flex flex-col items-center gap-1 w-10">
+                                            <div class="w-8 h-8 rounded-full border border-gray-200 shadow-inner color-swatch-bg" title="原始顏色">
+                                                <div class="w-full h-full rounded-full" :style="{backgroundColor: color}"></div>
+                                            </div>
+                                        </div>
+
+                                        <i class="ph-bold ph-arrow-right text-gray-300 text-xs"></i>
+
+                                        <!-- Target Selection (Custom Trigger) -->
+                                        <div class="flex-1 min-w-0 relative">
+                                            <button @click="activeDropdown = (activeDropdown === color ? null : color)"
+                                                class="w-full flex items-center justify-between p-1.5 pl-2 border border-gray-200 rounded-lg bg-gray-50 hover:bg-white hover:border-pinkrose transition-all group">
+                                                
+                                                <!-- If Mapped -->
+                                                <div v-if="colorMap[color]" class="flex items-center gap-2">
+                                                    <div class="w-5 h-5 rounded-full border border-gray-200 shadow-sm" :style="{backgroundColor: colorMap[color]}"></div>
+                                                    <span class="text-xs font-bold text-gray-700">{{ getColorName(colorMap[color]) }}</span>
+                                                </div>
+                                                <!-- If Not Mapped -->
+                                                <div v-else class="flex items-center gap-2 text-gray-400">
+                                                    <div class="w-5 h-5 rounded-full border border-dashed border-gray-300 bg-transparent"></div>
+                                                    <span class="text-xs">維持原樣</span>
+                                                </div>
+
+                                                <i class="ph-bold ph-caret-down text-gray-300 text-xs group-hover:text-pinkrose transition-colors" :class="{'rotate-180': activeDropdown === color}"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Collapsible Color Options Grid (Inline) -->
+                                    <transition name="dropdown">
+                                        <div v-if="activeDropdown === color" class="mt-2 pt-2 border-t border-gray-100 overflow-hidden">
+                                            <div class="text-xs font-bold text-gray-400 mb-2 pl-1">選擇替換顏色：</div>
+                                            
+                                            <!-- Option: No Change -->
+                                            <div @click="colorMap[color] = null; activeDropdown = null"
+                                                 class="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 cursor-pointer mb-2 border border-transparent hover:border-gray-200 transition-colors">
+                                                <div class="w-6 h-6 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center text-gray-400">
+                                                    <i class="ph-bold ph-x text-[10px]"></i>
+                                                </div>
+                                                <span class="text-xs text-gray-500 font-medium">維持原樣 (不變更)</span>
+                                            </div>
+
+                                            <!-- Palette Grid -->
+                                            <div class="grid grid-cols-1 gap-1">
+                                                <div v-for="pColor in paletteColors" :key="pColor.hex"
+                                                     @click="colorMap[color] = pColor.hex; activeDropdown = null"
+                                                     class="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 cursor-pointer border border-transparent hover:border-gray-200 transition-colors">
+                                                    <div class="w-8 h-8 rounded-full border border-gray-200 shadow-sm shrink-0" :style="{backgroundColor: pColor.hex}"></div>
+                                                    <div class="flex flex-col min-w-0">
+                                                        <span class="text-xs font-bold text-gray-700 truncate">{{ pColor.name }}</span>
+                                                        <span class="text-[10px] text-gray-400 font-mono">{{ pColor.hex }}</span>
+                                                    </div>
+                                                    <i v-if="colorMap[color] === pColor.hex" class="ph-fill ph-check-circle text-mint ml-auto text-lg"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </transition>
+
+                                </div>
+                            </div>
+                            
+                            <button @click="scanColors" class="mt-3 w-full py-2 text-xs font-bold text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-pinkrose transition-colors flex items-center justify-center gap-2">
+                                <i class="ph-bold ph-arrows-clockwise"></i> 重新掃描顏色
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Group 2: Layout -->
+                <div>
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="ph-bold ph-layout"></i> 版面配置
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <!-- Width Slider -->
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <label class="text-sm font-semibold text-gray-600">最大內容寬度</label>
+                                <span class="text-xs font-mono bg-blue-100 text-blue-600 px-2 py-0.5 rounded">{{ settings.maxWidth }}px</span>
+                            </div>
+                            <input type="range" v-model.number="settings.maxWidth" min="400" max="800" step="10" class="w-full accent-pinkrose h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+
+                        <!-- Info Box -->
+                        <div class="p-3 bg-gray-50 rounded-lg border border-gray-100 text-xs text-gray-500">
+                            <i class="ph-fill ph-info text-bluejeans mr-1"></i>
+                            已套用最佳化排版設定：
+                            <ul class="list-disc list-inside mt-1 ml-1 space-y-1 text-gray-400">
+                                <li>內距固定 24px</li>
+                                <li>內文 16pt / 行高 30px</li>
+                                <li>自動左右對齊</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Group 3: Advanced -->
+                <div>
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="ph-bold ph-gear"></i> 進階選項
+                    </h3>
+                    
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+                        <span class="text-sm font-semibold text-gray-600">保留 @media 查詢</span>
+                        <div 
+                            @click="settings.keepMedia = !settings.keepMedia"
+                            class="w-12 h-6 rounded-full p-1 cursor-pointer transition-colors duration-300 ease-in-out relative"
+                            :class="settings.keepMedia ? 'bg-mint' : 'bg-gray-300'"
+                        >
+                            <div class="w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-300"
+                                :class="settings.keepMedia ? 'translate-x-6' : 'translate-x-0'"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Center: Editor Area -->
+        <section class="flex-1 flex flex-col min-w-0 bg-gray-50">
+            
+            <!-- Tabs -->
+            <div class="bg-white border-b border-gray-200 px-4 pt-4 flex gap-2">
+                <button @click="editorMode = 'visual'" 
+                    class="px-5 py-2.5 text-sm font-bold rounded-t-xl transition-all border-t border-l border-r border-transparent"
+                    :class="editorMode === 'visual' ? 'bg-gray-50 text-pinkrose border-gray-200 border-b-gray-50 -mb-[1px] shadow-sm' : 'text-gray-500 hover:text-gray-700'">
+                    <i class="ph-bold ph-pencil-simple"></i> 視覺化編輯
+                </button>
+                <button @click="editorMode = 'code'" 
+                    class="px-5 py-2.5 text-sm font-bold rounded-t-xl transition-all border-t border-l border-r border-transparent"
+                    :class="editorMode === 'code' ? 'bg-gray-50 text-bluejeans border-gray-200 border-b-gray-50 -mb-[1px] shadow-sm' : 'text-gray-500 hover:text-gray-700'">
+                    <i class="ph-bold ph-code"></i> HTML 原始碼
+                </button>
+            </div>
+
+            <!-- Toolbar (Only for Visual Mode) -->
+            <div v-if="editorMode === 'visual'" class="bg-white border-b border-gray-200 p-2 flex items-center gap-1 flex-wrap shadow-sm z-10">
+                <div class="flex gap-0.5 bg-gray-100 p-1 rounded-lg">
+                    <button @click="execCmd('bold')" title="粗體" class="p-2 rounded hover:bg-white hover:shadow text-gray-600"><i class="ph-bold ph-text-b"></i></button>
+                    <button @click="execCmd('italic')" title="斜體" class="p-2 rounded hover:bg-white hover:shadow text-gray-600"><i class="ph-bold ph-text-i"></i></button>
+                    <button @click="execCmd('underline')" title="底線" class="p-2 rounded hover:bg-white hover:shadow text-gray-600"><i class="ph-bold ph-text-u"></i></button>
+                </div>
+                <div class="w-px h-6 bg-gray-300 mx-2"></div>
+                <div class="flex gap-0.5 bg-gray-100 p-1 rounded-lg">
+                    <button @click="execCmd('insertUnorderedList')" title="項目符號" class="p-2 rounded hover:bg-white hover:shadow text-gray-600"><i class="ph-bold ph-list-bullets"></i></button>
+                    <button @click="execCmd('insertOrderedList')" title="編號" class="p-2 rounded hover:bg-white hover:shadow text-gray-600"><i class="ph-bold ph-list-numbers"></i></button>
+                </div>
+                <div class="w-px h-6 bg-gray-300 mx-2"></div>
+                <!-- Text Color Picker -->
+                <div class="relative group">
+                    <button class="flex items-center gap-2 p-2 rounded hover:bg-gray-100 text-gray-600">
+                        <i class="ph-bold ph-palette" :style="{color: currentTextColor}"></i>
+                        <span class="text-xs font-bold">A</span>
+                    </button>
+                    <div class="absolute left-0 top-full mt-1 bg-white border border-gray-200 shadow-xl rounded-xl p-3 w-48 hidden group-hover:grid grid-cols-4 gap-2 z-50">
+                        <button v-for="color in paletteColors" :key="color.hex"
+                             @click="execCmd('foreColor', color.hex); currentTextColor = color.hex"
+                             class="w-8 h-8 rounded-full border border-gray-100 hover:scale-110 transition-transform"
+                             :style="{backgroundColor: color.hex}">
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editors -->
+            <div class="flex-1 relative overflow-hidden">
+                
+                <!-- Visual Editor -->
+                <div v-show="editorMode === 'visual'" class="h-full overflow-y-auto p-8 bg-gray-50 custom-scrollbar">
+                    <div class="max-w-3xl mx-auto bg-white shadow-sm border border-gray-200 min-h-[500px] p-8 rounded-xl visual-editor"
+                         ref="visualEditor"
+                         contenteditable="true"
+                         @input="updateFromVisual"
+                         @paste="handlePaste">
+                         <!-- Initial Content -->
+                         <h2 style="text-align: center; color: #ED5565;">歡迎使用 EDM Magic Maker! 🎉</h2>
+                         <p>請在此處輸入您的內容，或從 Word/網頁貼上文字。</p>
+                         <div style="background-color: #4FC1E9; color: white; padding: 10px; border-radius: 8px; text-align: center; margin: 10px 0;">
+                             這是一個有背景色的範例區塊
+                         </div>
+                         <p>我們將會自動幫您套用最穩定的 Email 格式。</p>
+                    </div>
+                </div>
+
+                <!-- Code Editor -->
+                <textarea v-show="editorMode === 'code'"
+                    v-model="rawHtml"
+                    class="w-full h-full p-6 font-mono text-sm bg-slate-800 text-green-300 resize-none focus:outline-none custom-scrollbar"
+                    placeholder="請在此貼上 HTML...">
+                </textarea>
+            </div>
+        </section>
+
+        <!-- Right: Real-time Preview -->
+        <section class="w-[450px] bg-white border-l border-pastel-border flex flex-col shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] z-20">
+            <div class="p-3 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                    <i class="ph-fill ph-eye"></i> 即時預覽 ({{ settings.maxWidth }}px)
+                </h3>
+                <span class="text-xs text-gray-400 bg-white px-2 py-1 rounded border border-gray-200">
+                    <span v-if="processing" class="text-orange-400 animate-pulse">處理中...</span>
+                    <span v-else class="text-mint">已更新</span>
+                </span>
+            </div>
+            <div class="flex-1 bg-gray-200 p-4 overflow-hidden relative">
+                <!-- Mobile Frame Illusion -->
+                <div class="bg-white h-full w-full rounded-2xl shadow-inner border-4 border-gray-300 overflow-hidden relative">
+                    <iframe ref="previewFrame" class="w-full h-full border-0 bg-white" sandbox="allow-same-origin allow-scripts"></iframe>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <transition name="toast">
+        <div v-if="toast.show" 
+             class="fixed bottom-8 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 z-50 text-white font-bold pr-8"
+             :class="toast.type === 'success' ? 'bg-gray-800' : 'bg-red-500'">
+            <i class="ph-fill text-xl" :class="toast.type === 'success' ? 'ph-check-circle text-mint' : 'ph-warning-circle'"></i>
+            {{ toast.message }}
+        </div>
+    </transition>
+
+</div>
+
+<script>
+    const { createApp, ref, reactive, watch, onMounted, nextTick } = Vue;
+
+    createApp({
+        setup() {
+            // --- Data ---
+            const editorMode = ref('visual'); // 'visual' | 'code'
+            const visualEditor = ref(null);
+            const previewFrame = ref(null);
+            const processing = ref(false);
+            const currentTextColor = ref('#656D78');
+            const activeDropdown = ref(null); // Tracks which dropdown is open (by color key or 'linkBase')
+
+            // Fixed Palette (FR-09)
+            const paletteColors = [
+                { name: 'Grapefruit', hex: '#ED5565' },
+                { name: 'Bittersweet', hex: '#FC6E51' },
+                { name: 'Sunflower', hex: '#FFCE54' },
+                { name: 'Grass', hex: '#A0D468' },
+                { name: 'Mint', hex: '#48CFAD' },
+                { name: 'Aqua', hex: '#4FC1E9' },
+                { name: 'Blue Jeans', hex: '#5D9CEC' },
+                { name: 'Lavender', hex: '#AC92EC' },
+                { name: 'Pink Rose', hex: '#EC87C0' },
+                { name: 'Light Gray', hex: '#F5F7FA' },
+                { name: 'Medium Gray', hex: '#CCD1D9' },
+                { name: 'Dark Gray', hex: '#656D78' }
+            ];
+
+            // Settings State
+            const settings = reactive({
+                fontType: 'sans',
+                linkBaseColor: '#EC87C0',
+                maxWidth: 600,
+                padding: 24, 
+                bgColor: '#F5F6F8',
+                keepMedia: true
+            });
+
+            // Color Mapping State
+            const detectedColors = ref([]);
+            const colorMap = reactive({}); 
+
+            // Input/Output State
+            const rawHtml = ref('<h2 style="text-align: center; color: #ED5565;">歡迎使用 EDM Magic Maker! 🎉</h2><p>請在此處輸入您的內容，或從 Word/網頁貼上文字。</p><div style="background-color: #4FC1E9; color: white; padding: 10px; border-radius: 8px; text-align: center; margin: 10px 0;">這是一個有背景色的範例區塊</div><p>我們將會自動幫您套用最穩定的 Email 格式。</p>');
+            const finalOutputHtml = ref('');
+
+            // Toast State
+            const toast = reactive({ show: false, message: '', type: 'success' });
+
+            // --- Methods ---
+
+            const execCmd = (command, value = null) => {
+                document.execCommand(command, false, value);
+                updateFromVisual(); 
+            };
+
+            const updateFromVisual = () => {
+                if (visualEditor.value) {
+                    rawHtml.value = visualEditor.value.innerHTML;
+                }
+            };
+
+            const handlePaste = (e) => {
+                e.preventDefault();
+                const text = (e.originalEvent || e).clipboardData.getData('text/html') || (e.originalEvent || e).clipboardData.getData('text/plain');
+                
+                const cleanPaste = DOMPurify.sanitize(text, {
+                    ALLOWED_TAGS: ['b', 'i', 'u', 'strong', 'em', 'p', 'div', 'br', 'ul', 'ol', 'li', 'span', 'h1', 'h2', 'h3', 'h4', 'table', 'tr', 'td', 'img', 'font'],
+                    ALLOWED_ATTR: ['style', 'href', 'src', 'width', 'height', 'align', 'color', 'face', 'bgcolor']
+                });
+                
+                document.execCommand('insertHTML', false, cleanPaste);
+                updateFromVisual();
+            };
+
+            const getColorName = (hex) => {
+                if(!hex) return '';
+                const match = paletteColors.find(c => c.hex.toLowerCase() === hex.toLowerCase());
+                return match ? match.name : hex;
+            };
+
+            // NEW: Scan Colors (Text Color + Background Color)
+            const scanColors = () => {
+                if (!visualEditor.value) return;
+                
+                const colors = new Set();
+                const allElements = visualEditor.value.querySelectorAll('*');
+
+                allElements.forEach(el => {
+                    // 1. Scan Inline Styles (Color & Background)
+                    if (el.style.color) colors.add(el.style.color);
+                    if (el.style.backgroundColor) colors.add(el.style.backgroundColor);
+
+                    // 2. Scan Legacy Attributes (font color, bgcolor)
+                    // We normalize these by setting them to a temp element style
+                    if (el.getAttribute('color')) {
+                         const temp = document.createElement('div');
+                         temp.style.color = el.getAttribute('color');
+                         if(temp.style.color) colors.add(temp.style.color);
+                    }
+                    if (el.getAttribute('bgcolor')) {
+                         const temp = document.createElement('div');
+                         temp.style.color = el.getAttribute('bgcolor'); // Use 'color' property to normalize hex/name
+                         if(temp.style.color) colors.add(temp.style.color);
+                    }
+                });
+
+                detectedColors.value = Array.from(colors);
+            };
+
+            // Native CSS Inlining
+            const processInlineStyles = (doc) => {
+                if(!doc || !doc.styleSheets) return;
+                const sheets = Array.from(doc.styleSheets);
+                sheets.forEach(sheet => {
+                    try {
+                        const rules = sheet.cssRules || sheet.rules;
+                        if (!rules) return;
+                        Array.from(rules).forEach(rule => {
+                            if (rule.type === 1) { 
+                                try {
+                                    const elements = doc.querySelectorAll(rule.selectorText);
+                                    elements.forEach(el => {
+                                        const styleObj = rule.style;
+                                        for (let i = 0; i < styleObj.length; i++) {
+                                            const propName = styleObj[i];
+                                            const propValue = styleObj.getPropertyValue(propName);
+                                            if (!el.style.getPropertyValue(propName)) {
+                                                el.style.setProperty(propName, propValue);
+                                            }
+                                        }
+                                    });
+                                } catch (err) {}
+                            }
+                        });
+                    } catch (e) {
+                        console.warn("Skipping stylesheet", e);
+                    }
+                });
+            };
+
+            // Apply Color Replacements (Color + Background + Attributes)
+            const applyColorReplacements = (doc) => {
+                if (Object.keys(colorMap).length === 0) return;
+
+                const allElements = doc.querySelectorAll('*');
+                allElements.forEach(el => {
+                    // 1. Replace Style Color
+                    if (el.style.color && colorMap[el.style.color]) {
+                        el.style.color = colorMap[el.style.color];
+                    }
+                    // 2. Replace Style Background Color
+                    if (el.style.backgroundColor && colorMap[el.style.backgroundColor]) {
+                        el.style.backgroundColor = colorMap[el.style.backgroundColor];
+                    }
+                    
+                    // 3. Replace Legacy Attributes (Normalize first to check map)
+                    // Font Color
+                    if (el.hasAttribute('color')) {
+                        const temp = document.createElement('div');
+                        temp.style.color = el.getAttribute('color');
+                        const normalized = temp.style.color;
+                        if (normalized && colorMap[normalized]) {
+                            el.removeAttribute('color');
+                            el.style.color = colorMap[normalized];
+                        }
+                    }
+                    // Bgcolor
+                    if (el.hasAttribute('bgcolor')) {
+                        const temp = document.createElement('div');
+                        temp.style.color = el.getAttribute('bgcolor'); // Normalize using style.color logic
+                        const normalized = temp.style.color;
+                        if (normalized && colorMap[normalized]) {
+                            el.removeAttribute('bgcolor');
+                            el.style.backgroundColor = colorMap[normalized];
+                        }
+                    }
+                });
+            };
+
+            // FR-03: Core Pipeline
+            const generateEmailHtml = async () => {
+                processing.value = true;
+
+                // 1. Sanitize
+                const cleanContent = DOMPurify.sanitize(rawHtml.value, {
+                    ADD_TAGS: ['style', 'font'], 
+                    ADD_ATTR: ['target', 'align', 'valign', 'bgcolor', 'border', 'cellpadding', 'cellspacing', 'class', 'id', 'color', 'face', 'background-color'],
+                    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form'],
+                    FORBID_ATTR: ['onmouseover', 'onclick', 'onerror']
+                });
+
+                const fontFamily = settings.fontType === 'sans' 
+                    ? "'Open Sans', Helvetica, Arial, sans-serif" 
+                    : "'Merriweather', Georgia, serif";
+
+                const imageStyles = "max-width: 100%; height: auto; display: block; border-radius: 0 !important; box-shadow: none !important;";
+                
+                const textStyles = `
+                    font-size: 16pt; 
+                    line-height: 30px; 
+                    text-align: justify; 
+                    color: #3f3f46; 
+                    word-wrap: break-word; 
+                    word-break: break-all;
+                `;
+
+                const baseCss = `
+                    body { margin: 0; padding: 0; background-color: ${settings.bgColor}; font-family: ${fontFamily}; }
+                    a { color: ${settings.linkBaseColor}; text-decoration: underline; }
+                    img { ${imageStyles} }
+                    .content-cell, p, td, li, div { ${textStyles} }
+                    
+                    h1, h2, h3, h4, h5, h6 { 
+                        font-weight: bold; 
+                        margin-top: 0; 
+                        margin-bottom: 0.5em; 
+                        line-height: 1.3; 
+                        color: #2D3748; 
+                    }
+                    h1 { font-size: 24pt; }
+                    h2 { font-size: 20pt; }
+                    h3 { font-size: 18pt; }
+                    
+                    ul, ol { margin-top: 0; margin-bottom: 1em; }
+                    li { margin-bottom: 0.5em; }
+                    .wrapper-table { width: 100%; table-layout: fixed; background-color: ${settings.bgColor}; }
+                    .main-table { margin: 0 auto; width: 100%; max-width: ${settings.maxWidth}px; background-color: #FFFFFF; }
+                    .content-cell { padding: ${settings.padding}px; font-family: ${fontFamily}; }
+                `;
+
+                const mediaQuery = `
+                    @media only screen and (max-width: ${settings.maxWidth}px) {
+                        .main-table { width: 100% !important; }
+                        .content-cell { padding: 15px !important; }
+                    }
+                `;
+
+                const htmlStructure = `
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>EDM</title>
+    <style>
+        ${baseCss}
+        ${settings.keepMedia ? mediaQuery : ''}
+    </style>
+</head>
+<body style="margin: 0; padding: 0;">
+    <center>
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" class="wrapper-table" bgcolor="${settings.bgColor}">
+            <tr>
+                <td align="center" valign="top">
+                    <table border="0" cellpadding="0" cellspacing="0" width="${settings.maxWidth}" class="main-table" style="max-width: ${settings.maxWidth}px;">
+                        <tr>
+                            <td align="left" valign="top" class="content-cell">
+                                ${cleanContent}
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </center>
+</body>
+</html>`;
+
+                if (previewFrame.value) {
+                    const doc = previewFrame.value.contentDocument || previewFrame.value.contentWindow.document;
+                    doc.open();
+                    doc.write(htmlStructure);
+                    doc.close();
+
+                    await nextTick();
+                    
+                    try {
+                        applyColorReplacements(doc);
+                        processInlineStyles(doc);
+                        finalOutputHtml.value = doc.documentElement.outerHTML;
+                    } catch (e) {
+                        console.error("Pipeline failed:", e);
+                        finalOutputHtml.value = htmlStructure;
+                    }
+                }
+                processing.value = false;
+            };
+
+            const copyOutput = () => {
+                if (!finalOutputHtml.value) return;
+
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(finalOutputHtml.value, 'text/html');
+
+                const styleTag = doc.querySelector('head style');
+                const styleHtml = styleTag ? styleTag.outerHTML + '\n' : '';
+                const bodyContent = doc.body ? doc.body.innerHTML.trim() : '';
+                const fragment = styleHtml + bodyContent;
+
+                const el = document.createElement('textarea');
+                el.value = fragment;
+                document.body.appendChild(el);
+                el.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('複製成功！(已優化為郵件片段格式)', 'success');
+                } catch (err) {
+                    showToast('複製失敗', 'error');
+                }
+                document.body.removeChild(el);
+            };
+
+            const showToast = (msg, type) => {
+                toast.message = msg;
+                toast.type = type;
+                toast.show = true;
+                setTimeout(() => toast.show = false, 3000);
+            };
+
+            // --- Watchers & Lifecycle ---
+
+            watch(rawHtml, (newVal) => {
+                clearTimeout(window._generateTimer);
+                window._generateTimer = setTimeout(() => {
+                    scanColors();
+                    generateEmailHtml();
+                }, 800);
+                
+                if (editorMode.value === 'code' && visualEditor.value && visualEditor.value.innerHTML !== newVal) {
+                    visualEditor.value.innerHTML = newVal;
+                }
+            });
+
+            watch(colorMap, () => {
+                generateEmailHtml();
+            });
+
+            watch(settings, () => {
+                generateEmailHtml();
+            });
+
+            watch(editorMode, (newMode) => {
+                if (newMode === 'visual' && visualEditor.value) {
+                    visualEditor.value.innerHTML = rawHtml.value;
+                }
+            });
+
+            onMounted(() => {
+                if (visualEditor.value) {
+                    visualEditor.value.innerHTML = rawHtml.value;
+                    scanColors();
+                }
+                generateEmailHtml();
+            });
+
+            return {
+                editorMode,
+                visualEditor,
+                previewFrame,
+                rawHtml,
+                settings,
+                detectedColors,
+                colorMap,
+                scanColors,
+                paletteColors,
+                processing,
+                currentTextColor,
+                toast,
+                execCmd,
+                updateFromVisual,
+                handlePaste,
+                copyOutput,
+                getColorName,
+                activeDropdown // New
+            };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
